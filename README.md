@@ -35,7 +35,32 @@ taskflow-starter/
 
 ---
 
-## 快速启动
+## 一键 Docker Compose 部署（推荐 · 生产架构）
+
+已编排完整三容器架构：**浏览器 → Nginx (8080) → FastAPI (8000) → PostgreSQL / pgvector (5432)**。
+
+```powershell
+# 一键构建并启动前端、后端、PostgreSQL（首次自动建表 + 数据卷持久化）
+docker compose up -d --build
+
+# 查看容器健康状态
+docker compose ps
+
+# 重启服务验证持久化
+docker compose restart
+```
+
+- 前端入口：`http://localhost:8080`（Nginx 静态托管 + `/api/` 反向代理，已关闭代理缓冲兼容 SSE）
+- 后端 Swagger 文档：`http://localhost:8000/docs`
+- PostgreSQL 连接（DBeaver）：`localhost:5432`，库名/用户 `taskflow`，密码 `taskflow_password_123`
+
+### 常见排障记录
+1. **`Bind for 0.0.0.0:8000 failed: port is already allocated`**：宿主机已有本地 `uvicorn` 或旧容器占用 8000 端口，先用 `docker ps` + `docker rm -f <id>` 或停掉本地进程后再 `docker compose up -d`。
+2. **PostgreSQL 报 `DatatypeMismatch (user_role vs character varying)`**：PG 原生 `ENUM` 类型校验比 SQLite 严格，在 `models.py` 中使用 SQLAlchemy `Enum("USER", "ADMIN", name="user_role")` 即可同时兼容 PG 与 SQLite。
+
+---
+
+## 本地非容器启动（开发调试）
 
 ### 1. 初始化本地 SQLite 数据库（零配置，无需安装数据库服务）
 

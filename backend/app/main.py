@@ -5,8 +5,9 @@
 
 接口规范请查看根目录的 API_SPEC.md。
 """
-
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -43,6 +44,28 @@ def health_check(db: Session = Depends(get_db)):
         "message": "success",
     }
 # TODO 2: 注册全局异常处理器，统一返回 {"code": ..., "data": None, "message": ...}
+@app.exception_handler(HTTPException)
+async def http_exception_handler(request: Request, exc: HTTPException):
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"code": exc.status_code, "data": None, "message": str(exc.detail)},
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    return JSONResponse(
+        status_code=422,
+        content={"code": 422, "data": None, "message": "请求参数格式有误"},
+    )
+
+
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    return JSONResponse(
+        status_code=500,
+        content={"code": 500, "data": None, "message": "服务器内部错误"},
+    )
 # TODO 3: 挂载认证路由 app.include_router(auth_router, prefix="/api/auth", tags=["Auth"])
 app.include_router(auth_router, prefix="/api/auth", tags=["Auth"])
 # TODO 4: 挂载业务路由 app.include_router(items_router, prefix="/api/items", tags=["Items"])
