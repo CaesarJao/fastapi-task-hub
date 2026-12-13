@@ -1,12 +1,17 @@
 from datetime import datetime, timedelta, timezone
-import os
+# import os
 
 import bcrypt
 import jwt
 
-JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "dev-secret-key-change-me")
-JWT_ALGORITHM = "HS256"
-JWT_EXPIRE_DAYS = 7
+from app.core.config import settings
+
+JWT_SECRET_KEY = settings.JWT_SECRET_KEY
+JWT_ALGORITHM = settings.JWT_ALGORITHM
+JWT_EXPIRE_DAYS = settings.JWT_EXPIRE_DAYS
+# JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "dev-secret-key-change-me")
+# JWT_ALGORITHM = "HS256"
+# JWT_EXPIRE_DAYS = 7
 
 
 def hash_password(password: str) -> str:

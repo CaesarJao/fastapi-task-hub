@@ -2,15 +2,24 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 # 作用：创建数据库连接引擎（连接池）与会话工厂（SessionLocal）
 
-# 连接本地 SQLite 数据库文件（相对 backend/ 目录）
-DATABASE_URL = "sqlite:///../database/taskflow.db"
+from app.core.config import settings
 
-engine = create_engine(
-    DATABASE_URL,
-    # SQLite 默认禁止跨线程使用连接，而 FastAPI 同步接口跑在线程池里，所以必须加；
-    # 换成 PG（PostgreSQL，主项目正式数据库）时原生支持多线程，届时删掉此参数即可
-    connect_args={"check_same_thread": False},
+connect_args = (
+    {"check_same_thread": False}
+    if settings.DATABASE_URL.startswith("sqlite")
+    else {}
 )
+
+engine = create_engine(settings.DATABASE_URL, connect_args=connect_args)
+# 连接本地 SQLite 数据库文件（相对 backend/ 目录）
+# DATABASE_URL = "sqlite:///../database/taskflow.db"
+
+# engine = create_engine(
+#     DATABASE_URL,
+#     # SQLite 默认禁止跨线程使用连接，而 FastAPI 同步接口跑在线程池里，所以必须加；
+#     # 换成 PG（PostgreSQL，主项目正式数据库）时原生支持多线程，届时删掉此参数即可
+#     connect_args={"check_same_thread": False},
+# )
 
 # 创建数据库会话工厂（类似 MyBatis 的 SqlSessionFactory）：
 # bind=engine：绑定上面的数据库引擎

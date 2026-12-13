@@ -3,7 +3,7 @@ import uuid  # Python 标准库：生成全球唯一的随机 UUID 字符串，�
 
 # 从 SQLAlchemy 导入字段类型与工具（不是创建类）：
 # String/Text/Integer/DateTime 对应数据库列类型；ForeignKey 声明外键；func 调用数据库函数（如 func.now()）
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, func
+from sqlalchemy import DateTime, Enum, ForeignKey, Integer, String, Text, func
 # SQLAlchemy 2.0 现代字段写法：Mapped 给 Python/编辑器提供类型提示，mapped_column 定义数据库列规范（主键/唯一/非空等）
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -18,7 +18,11 @@ class User(Base):
     email: Mapped[str] = mapped_column(String, unique=True, nullable=False)
     password_hash: Mapped[str] = mapped_column(String, nullable=False)
     name: Mapped[str | None] = mapped_column(String, nullable=True)
-    role: Mapped[str] = mapped_column(String, default="USER", nullable=False)
+    role: Mapped[str] = mapped_column(
+        Enum("USER", "ADMIN", name="user_role"),
+        default="USER",
+        nullable=False,
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
 
@@ -29,7 +33,11 @@ class Item(Base):
     user_id: Mapped[str] = mapped_column(String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     title: Mapped[str] = mapped_column(String, nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
-    status: Mapped[str] = mapped_column(String, default="PENDING", nullable=False)
+    status: Mapped[str] = mapped_column(
+        Enum("PENDING", "IN_PROGRESS", "COMPLETED", name="item_status"),
+        default="PENDING",
+        nullable=False,
+    )
     priority: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())

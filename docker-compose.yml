@@ -1,0 +1,54 @@
+services:
+  # 1. PostgreSQL 数据库（直接用带 pgvector 的镜像，后面主项目做 RAG 也能复用）
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: taskflow-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: taskflow
+      POSTGRES_PASSWORD: taskflow_password_123
+      POSTGRES_DB: taskflow
+    ports:
+      - "5432:5432"   # 暴露给本机，方便你用 DBeaver 连接查看
+    volumes:
+      - pg_data:/var/lib/postgresql/data                                      # 数据卷持久化，删容器数据不丢
+      - ./database/schema_postgres.sql:/docker-entrypoint-initdb.d/01-init.sql:ro  # 首次启动自动建表
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U taskflow -d taskflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # 2. FastAPI 后端服务
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: taskflow-backend
+    restart: unless-stopped
+    environment:
+      # 注意主机名是服务名 postgres，不是 localhost！
+      DATABASE_URL: postgresql+psycopg://taskflow:taskflow_password_123@postgres:5432/taskflow
+      JWT_SECRET_KEY: taskflow-docker-super-secret-key-at-least-32-chars
+      JWT_ALGORITHM: HS256
+      JWT_EXPIRE_DAYS: 7
+    ports:
+      - "8000:8000"   # 可选暴露，方便直接访问 http://localhost:8000/docs 看 Swagger
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # 3. Vue 3 + Nginx 前端服务（统一入口）
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: taskflow-frontend
+    restart: unless-stopped
+    ports:
+      - "8080:80"     # 宿主机 8080 映射到容器内 Nginx 80 端口
+    depends_on:
+      - backend
+
+volumes:
+  pg_data:
